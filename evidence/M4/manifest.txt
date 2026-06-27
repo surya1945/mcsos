@@ -1,10 +1,14 @@
 MCSOS M4 evidence manifest
-timestamp_utc=2026-06-27T12:54:38Z
-commit=c5475c9b4f7d277da8e02d27ecbd7ae335c5ca7a
+timestamp_utc=2026-06-27T12:55:25Z
+commit=533a4fd0c9fae88f5a03bfd4bb1f4af1bc2efcdc
 clang=Ubuntu clang version 21.1.8 (6ubuntu1)
 lld=Ubuntu LLD 21.1.8 (compatible with GNU linkers)
 qemu=QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.1)
+kernel.disasm.txt
 kernel.elf
 kernel.map
+kernel.readelf.header.txt
+kernel.readelf.programs.txt
+kernel.syms.txt
 m4-qemu-serial.log
 manifest.txt
