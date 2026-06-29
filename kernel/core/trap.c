@@ -1,5 +1,7 @@
 #include <stdint.h>
 #include <mcsos/arch/idt.h>
+#include <mcsos/arch/pic.h>
+#include <mcsos/arch/pit.h>
 #include <mcsos/kernel/log.h>
 #include <mcsos/kernel/panic.h>
 
@@ -36,34 +38,40 @@ static const char *exception_names[32] = {
 
 static uint64_t trap_count;
 
-static const char *trap_name(uint64_t vector) {
-    if (vector < 32u) return exception_names[vector];
-    return "external-or-user-defined-interrupt";
-}
-
 uint64_t m4_trap_count_for_test(void) { return trap_count; }
-
-static void log_trap_frame(const x86_64_trap_frame_t *frame) {
-    log_key_value_hex64("trap_vector", frame->vector);
-    log_key_value_hex64("trap_error",  frame->error_code);
-    log_key_value_hex64("trap_rip",    frame->rip);
-    log_key_value_hex64("trap_cs",     frame->cs);
-    log_key_value_hex64("trap_rflags", frame->rflags);
-    log_key_value_hex64("trap_rax",    frame->rax);
-    log_key_value_hex64("trap_rbx",    frame->rbx);
-    log_key_value_hex64("trap_rcx",    frame->rcx);
-    log_key_value_hex64("trap_rdx",    frame->rdx);
-}
 
 void x86_64_trap_dispatch(x86_64_trap_frame_t *frame) {
     KERNEL_ASSERT(frame != (x86_64_trap_frame_t *)0);
     ++trap_count;
-    log_write("[M4] trap dispatch: ");
-    log_writeln(trap_name(frame->vector));
-    log_trap_frame(frame);
-    if (frame->vector == 3u) {
-        log_writeln("[M4] breakpoint handled; returning with iretq");
+
+    /* IRQ dari PIC: vector 32-47 */
+    if (frame->vector >= PIC_MASTER_OFFSET &&
+        frame->vector < (uint64_t)(PIC_SLAVE_OFFSET + 8u)) {
+        uint8_t irq = (uint8_t)(frame->vector - PIC_MASTER_OFFSET);
+        if (irq == 0u) {
+            timer_on_irq0();
+        } else {
+            log_write("[M5] unexpected IRQ=");
+            log_key_value_hex64("irq", irq);
+        }
+        pic_send_eoi(irq);
         return;
     }
+
+    /* Breakpoint: non-fatal */
+    if (frame->vector == 3u) {
+        log_writeln("[M5] breakpoint handled; returning");
+        return;
+    }
+
+    /* Exception fatal */
+    log_write("[M5] exception: ");
+    if (frame->vector < 32u)
+        log_writeln(exception_names[frame->vector]);
+    else
+        log_writeln("unknown");
+    log_key_value_hex64("vector",     frame->vector);
+    log_key_value_hex64("error_code", frame->error_code);
+    log_key_value_hex64("rip",        frame->rip);
     KERNEL_PANIC("unrecoverable CPU exception", frame->vector);
 }

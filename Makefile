@@ -121,3 +121,20 @@ clean:
 
 distclean: clean
 >rm -rf iso_root limine evidence
+
+ISO_ROOT := iso_root
+ISO      := $(BUILD_DIR)/mcsos.iso
+LIMINE   := third_party/limine
+
+.PHONY: iso
+iso: $(KERNEL)
+>cp $(KERNEL) $(ISO_ROOT)/boot/kernel.elf
+>xorriso -as mkisofs \
+>  -b boot/limine/limine-bios-cd.bin \
+>  -no-emul-boot -boot-load-size 4 -boot-info-table \
+>  --efi-boot boot/limine/limine-uefi-cd.bin \
+>  -efi-boot-part --efi-boot-image \
+>  --protective-msdos-label \
+>  $(ISO_ROOT) -o $(ISO)
+>$(LIMINE)/limine bios-install $(ISO)
+>@echo "ISO ready: $(ISO)"
