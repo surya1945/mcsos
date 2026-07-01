@@ -5,10 +5,19 @@
 #include <mcsos/arch/pit.h>
 #include <mcsos/kernel/log.h>
 #include <mcsos/kernel/panic.h>
+#include <mcsos/kernel/pmm.h>
 #include <mcsos/kernel/version.h>
 
 extern char __kernel_start[];
 extern char __kernel_end[];
+
+static const boot_mem_region_t g_boot_map[] = {
+    { .base = 0x0000000000000000ULL, .length = 0x0000000000001000ULL, .type = BOOT_MEM_RESERVED },
+    { .base = 0x0000000000001000ULL, .length = 0x000000000009F000ULL, .type = BOOT_MEM_USABLE   },
+    { .base = 0x00000000000A0000ULL, .length = 0x0000000000060000ULL, .type = BOOT_MEM_RESERVED },
+    { .base = 0x0000000000100000ULL, .length = 0x0000000007F00000ULL, .type = BOOT_MEM_USABLE   },
+};
+#define BOOT_MAP_COUNT (sizeof(g_boot_map) / sizeof(g_boot_map[0]))
 
 void kmain(void) {
     cpu_cli();
@@ -19,22 +28,54 @@ void kmain(void) {
     log_write(" ");
     log_write(MCSOS_MILESTONE);
     log_writeln(" kernel entered");
-    log_writeln("[MCSOS:M5] boot: external interrupt bring-up start");
+    log_writeln("[MCSOS:M6] boot: physical memory manager bring-up start");
 
+    /* --- M5: IDT, PIC, PIT ---------------------------------------- */
     x86_64_idt_init();
-
     pic_remap(PIC_MASTER_OFFSET, PIC_SLAVE_OFFSET);
     pic_mask_all();
     pic_unmask_irq(0u);
-    log_write("[MCSOS:M5] pic: remapped; mask master=");
-    log_key_value_hex64("master", (uint64_t)pic_read_master_mask());
-    log_write("[MCSOS:M5] pic: mask slave=");
-    log_key_value_hex64("slave",  (uint64_t)pic_read_slave_mask());
-
     pit_configure_hz(100u);
-    log_writeln("[MCSOS:M5] pit: configured 100Hz");
+    log_writeln("[MCSOS:M6] m5: idt/pic/pit ok");
 
-    log_writeln("[MCSOS:M5] sti: enabling interrupts");
+    /* --- M6: PMM init --------------------------------------------- */
+    pmm_zero_state();
+    if (!pmm_init_from_map(g_boot_map, BOOT_MAP_COUNT)) {
+        KERNEL_PANIC("pmm_init_from_map failed", 0);
+    }
+    log_writeln("[MCSOS:M6] pmm: init ok");
+    log_key_value_hex64("frame_count", pmm_frame_count());
+    log_key_value_hex64("free_frames", pmm_free_count());
+    log_key_value_hex64("used_frames", pmm_used_count());
+
+    /* --- M6: smoke test alloc/free -------------------------------- */
+    uint64_t f1 = pmm_alloc_frame();
+    if (f1 == PMM_INVALID_FRAME) {
+        KERNEL_PANIC("pmm_alloc_frame f1 returned INVALID", 0);
+    }
+    log_key_value_hex64("alloc_f1", f1);
+
+    uint64_t f2 = pmm_alloc_frame();
+    if (f2 == PMM_INVALID_FRAME) {
+        KERNEL_PANIC("pmm_alloc_frame f2 returned INVALID", 0);
+    }
+    log_key_value_hex64("alloc_f2", f2);
+
+    if (!pmm_free_frame(f1)) {
+        KERNEL_PANIC("pmm_free_frame f1 failed", f1);
+    }
+    log_writeln("[MCSOS:M6] pmm: free f1 ok");
+
+    if (!pmm_free_frame(f2)) {
+        KERNEL_PANIC("pmm_free_frame f2 failed", f2);
+    }
+    log_writeln("[MCSOS:M6] pmm: free f2 ok");
+
+    log_key_value_hex64("free_after", pmm_free_count());
+    log_writeln("[MCSOS:M6] pmm: smoke test PASS");
+
+    /* --- Enable interrupts dan idle loop -------------------------- */
+    log_writeln("[MCSOS:M6] sti: enabling interrupts");
     cpu_sti();
 
     for (;;) {

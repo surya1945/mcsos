@@ -138,3 +138,23 @@ iso: $(KERNEL)
 >  $(ISO_ROOT) -o $(ISO)
 >$(LIMINE)/limine bios-install $(ISO)
 >@echo "ISO ready: $(ISO)"
+
+# ------------------------------------------------------------------ #
+# QEMU targets M6                                                     #
+# ------------------------------------------------------------------ #
+QEMU := qemu-system-x86_64
+QEMU_FLAGS := \
+  -machine q35 -cpu qemu64 -m 128M \
+  -kernel $(KERNEL) \
+  -serial stdio -display none \
+  -no-reboot -no-shutdown
+
+.PHONY: run-qemu-smoke qemu-gdb
+
+run-qemu-smoke: build
+> $(QEMU) $(QEMU_FLAGS) 2>&1 | tee build/m6_qemu.log; true
+
+qemu-gdb: build
+> $(QEMU) $(QEMU_FLAGS) -s -S &
+> sleep 1
+> gdb -x tools/gdb_m4.gdb $(KERNEL)
