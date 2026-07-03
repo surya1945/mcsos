@@ -179,3 +179,33 @@ m7-check: audit check-vmm-host
 >grep -q 'invlpg' $(DISASM)
 >grep -q 'cr3' $(DISASM)
 >@echo "[PASS] M7 check: host test lulus, kernel freestanding, invlpg/cr3 terverifikasi di disassembly"
+
+# ------------------------------------------------------------------ #
+# M8 kernel heap allocator: host unit test and object audit           #
+# ------------------------------------------------------------------ #
+KMEM_HOST_BIN := $(BUILD_DIR)/host/test_kmem
+KMEM_OBJ      := $(BUILD_DIR)/m8/kmem.freestanding.o
+
+.PHONY: m8-clean m8-kmem-host-test m8-kmem-freestanding m8-audit m8-all
+
+m8-clean:
+>rm -rf $(BUILD_DIR)/m8 $(KMEM_HOST_BIN)
+
+m8-kmem-host-test:
+>mkdir -p $(BUILD_DIR)/host $(BUILD_DIR)/m8
+>$(HOSTCC) -std=c17 -Wall -Wextra -Werror -Ikernel/include \
+>  tests/test_kmem.c kernel/mm/kmem.c \
+>  -o $(KMEM_HOST_BIN)
+>$(KMEM_HOST_BIN) | tee $(BUILD_DIR)/m8/test_kmem.log
+
+m8-kmem-freestanding:
+>mkdir -p $(BUILD_DIR)/m8
+>$(CC) $(COMMON_CFLAGS) -c kernel/mm/kmem.c -o $(KMEM_OBJ)
+
+m8-audit: m8-kmem-freestanding
+>$(NM) -u $(KMEM_OBJ) | tee $(BUILD_DIR)/m8/nm_u.txt
+>test ! -s $(BUILD_DIR)/m8/nm_u.txt
+>$(READELF) -h $(KMEM_OBJ) > $(BUILD_DIR)/m8/readelf_h.txt
+>$(OBJDUMP) -dr $(KMEM_OBJ) > $(BUILD_DIR)/m8/kmem.objdump.txt
+
+m8-all: m8-kmem-host-test m8-audit

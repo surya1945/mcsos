@@ -8,6 +8,7 @@
 #include <mcsos/kernel/pmm.h>
 #include <mcsos/kernel/vmm.h>
 #include <mcsos/kernel/version.h>
+#include <mcsos/kmem.h>
 
 extern char __kernel_start[];
 extern char __kernel_end[];
@@ -38,6 +39,33 @@ static void kernel_vmm_free(void *ctx, uint64_t frame_paddr) {
 static void *kernel_phys_to_virt(void *ctx, uint64_t paddr) {
     (void)ctx;
     return (void *)paddr;
+}
+
+#define M8_BOOT_HEAP_SIZE (64u * 1024u)
+static unsigned char m8_boot_heap[M8_BOOT_HEAP_SIZE] __attribute__((aligned(4096)));
+
+static void m8_heap_bootstrap(void) {
+    int rc = kmem_init(m8_boot_heap, sizeof(m8_boot_heap));
+    if (rc != 0) {
+        KERNEL_PANIC("M8: kmem_init failed", (uint64_t)rc);
+    }
+
+    void *probe = kmem_alloc(128);
+    if (probe == 0) {
+        KERNEL_PANIC("M8: kmem_alloc probe failed", 0);
+    }
+
+    if (kmem_free_checked(probe) != 0) {
+        KERNEL_PANIC("M8: kmem_free_checked probe failed", 0);
+    }
+
+    kmem_stats_t st;
+    kmem_get_stats(&st);
+    log_writeln("[MCSOS:M8] kmem: heap initialized");
+    log_key_value_hex64("m8_total_bytes", (uint64_t)st.total_bytes);
+    log_key_value_hex64("m8_free_bytes", (uint64_t)st.free_bytes);
+    log_key_value_hex64("m8_largest_free", (uint64_t)st.largest_free);
+    log_key_value_hex64("m8_block_count", (uint64_t)st.block_count);
 }
 
 void kmain(void) {
@@ -109,6 +137,10 @@ void kmain(void) {
         KERNEL_PANIC("M7: vmm_space_init failed", 0);
     }
     log_writeln("[MCSOS:M7] vmm: core initialized");
+
+    /* --- M8: kernel heap bootstrap --------------------------------- */
+    log_writeln("[MCSOS:M8] boot: kernel heap bring-up start");
+    m8_heap_bootstrap();
 
     /* --- Enable interrupts dan idle loop -------------------------- */
     log_writeln("[MCSOS:M6] sti: enabling interrupts");
