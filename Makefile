@@ -158,3 +158,24 @@ qemu-gdb: build
 > $(QEMU) $(QEMU_FLAGS) -s -S &
 > sleep 1
 > gdb -x tools/gdb_m4.gdb $(KERNEL)
+
+# ------------------------------------------------------------------ #
+# M7 VMM host unit test and object audit                              #
+# ------------------------------------------------------------------ #
+HOSTCC := cc
+
+VMM_HOST_BIN := $(BUILD_DIR)/host/test_vmm_host
+
+.PHONY: check-vmm-host m7-check
+
+check-vmm-host:
+>mkdir -p $(BUILD_DIR)/host
+>$(HOSTCC) -std=c17 -Wall -Wextra -Werror -Ikernel/include -Ikernel/arch/x86_64/include \
+>  kernel/core/vmm.c tests/vmm_host_stub.c tests/test_vmm_host.c \
+>  -o $(VMM_HOST_BIN)
+>$(VMM_HOST_BIN)
+
+m7-check: audit check-vmm-host
+>grep -q 'invlpg' $(DISASM)
+>grep -q 'cr3' $(DISASM)
+>@echo "[PASS] M7 check: host test lulus, kernel freestanding, invlpg/cr3 terverifikasi di disassembly"

@@ -4,6 +4,7 @@
 #include <mcsos/arch/pit.h>
 #include <mcsos/kernel/log.h>
 #include <mcsos/kernel/panic.h>
+#include <mcsos/kernel/vmm.h>
 
 static const char *exception_names[32] = {
     "#DE Divide Error",
@@ -62,6 +63,20 @@ void x86_64_trap_dispatch(x86_64_trap_frame_t *frame) {
     if (frame->vector == 3u) {
         log_writeln("[M5] breakpoint handled; returning");
         return;
+    }
+
+    /* Page fault: vector 14, dump CR2 sebelum panic */
+    if (frame->vector == 14u) {
+        uint64_t cr2 = vmm_read_cr2();
+        log_writeln("[MCSOS:M7] #PF page fault");
+        log_key_value_hex64("cr2", cr2);
+        log_key_value_hex64("error_code", frame->error_code);
+        log_key_value_hex64("rip", frame->rip);
+        log_writeln((frame->error_code & 1u) ? "  protection-violation" : "  non-present");
+        log_writeln((frame->error_code & 2u) ? "  write" : "  read");
+        log_writeln((frame->error_code & 4u) ? "  user" : "  supervisor");
+        if (frame->error_code & 8u)  { log_writeln("  reserved-bit-set"); }
+        if (frame->error_code & 16u) { log_writeln("  instruction-fetch"); }
     }
 
     /* Exception fatal */

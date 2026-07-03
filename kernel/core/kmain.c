@@ -6,6 +6,7 @@
 #include <mcsos/kernel/log.h>
 #include <mcsos/kernel/panic.h>
 #include <mcsos/kernel/pmm.h>
+#include <mcsos/kernel/vmm.h>
 #include <mcsos/kernel/version.h>
 
 extern char __kernel_start[];
@@ -18,6 +19,26 @@ static const boot_mem_region_t g_boot_map[] = {
     { .base = 0x0000000000100000ULL, .length = 0x0000000007F00000ULL, .type = BOOT_MEM_USABLE   },
 };
 #define BOOT_MAP_COUNT (sizeof(g_boot_map) / sizeof(g_boot_map[0]))
+
+static struct vmm_space g_kernel_space;
+
+static uint64_t kernel_vmm_alloc(void *ctx) {
+    (void)ctx;
+    return pmm_alloc_frame();
+}
+
+static void kernel_vmm_free(void *ctx, uint64_t frame_paddr) {
+    (void)ctx;
+    pmm_free_frame(frame_paddr);
+}
+
+/* CATATAN: identity map sementara. Kernel ini belum punya HHDM;
+ * asumsi region fisik rendah di g_boot_map sudah identity-mapped
+ * oleh boot stage sebelum kmain() berjalan. */
+static void *kernel_phys_to_virt(void *ctx, uint64_t paddr) {
+    (void)ctx;
+    return (void *)paddr;
+}
 
 void kmain(void) {
     cpu_cli();
@@ -73,6 +94,21 @@ void kmain(void) {
 
     log_key_value_hex64("free_after", pmm_free_count());
     log_writeln("[MCSOS:M6] pmm: smoke test PASS");
+
+    /* --- M7: VMM core init (mapping only, TIDAK aktivasi CR3) ----- */
+    uint64_t vmm_root = pmm_alloc_frame();
+    if (vmm_root == PMM_INVALID_FRAME) {
+        KERNEL_PANIC("M7: cannot allocate root page table", 0);
+    }
+    uint64_t *vmm_root_virt = (uint64_t *)kernel_phys_to_virt(0, vmm_root);
+    for (int vmm_i = 0; vmm_i < 512; vmm_i++) {
+        vmm_root_virt[vmm_i] = 0;
+    }
+    if (vmm_space_init(&g_kernel_space, vmm_root, 0,
+                        kernel_vmm_alloc, kernel_vmm_free, kernel_phys_to_virt) != VMM_MAP_OK) {
+        KERNEL_PANIC("M7: vmm_space_init failed", 0);
+    }
+    log_writeln("[MCSOS:M7] vmm: core initialized");
 
     /* --- Enable interrupts dan idle loop -------------------------- */
     log_writeln("[MCSOS:M6] sti: enabling interrupts");
