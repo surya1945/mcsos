@@ -209,3 +209,37 @@ m8-audit: m8-kmem-freestanding
 >$(OBJDUMP) -dr $(KMEM_OBJ) > $(BUILD_DIR)/m8/kmem.objdump.txt
 
 m8-all: m8-kmem-host-test m8-audit
+
+# ------------------------------------------------------------------ #
+# M9 kernel thread scheduler: host unit test and object audit         #
+# ------------------------------------------------------------------ #
+M9_BUILD := $(BUILD_DIR)/m9
+M9_HOST_BIN := $(M9_BUILD)/m9_host_test
+M9_COMBINED := $(M9_BUILD)/m9_scheduler_combined.o
+
+.PHONY: m9-clean m9-host-test m9-freestanding m9-audit m9-all
+
+m9-clean:
+>rm -rf $(M9_BUILD)
+
+m9-host-test:
+>mkdir -p $(M9_BUILD)
+>$(HOSTCC) -std=c17 -Wall -Wextra -Werror -DMCSOS_HOST_TEST -Ikernel/include \
+>  tests/test_scheduler.c kernel/core/sched.c \
+>  -o $(M9_HOST_BIN)
+>$(M9_HOST_BIN) | tee $(M9_BUILD)/test_scheduler.log
+
+m9-freestanding:
+>mkdir -p $(M9_BUILD)
+>$(CC) $(COMMON_CFLAGS) -c kernel/core/sched.c -o $(M9_BUILD)/sched.freestanding.o
+>$(CC) $(COMMON_ASFLAGS) -c kernel/arch/x86_64/context_switch.S -o $(M9_BUILD)/context_switch.o
+>$(LD) -r $(M9_BUILD)/sched.freestanding.o $(M9_BUILD)/context_switch.o -o $(M9_COMBINED)
+
+m9-audit: m9-freestanding
+>$(NM) -u $(M9_COMBINED) | tee $(M9_BUILD)/nm_undefined.log
+>test ! -s $(M9_BUILD)/nm_undefined.log
+>$(READELF) -h $(M9_COMBINED) | tee $(M9_BUILD)/readelf_header.log
+>$(OBJDUMP) -d $(M9_COMBINED) | grep -E 'mcsos_context_switch|mcsos_thread_trampoline|jmp|ret|hlt' | tee $(M9_BUILD)/objdump_key.log
+>sha256sum $(M9_HOST_BIN) $(M9_COMBINED) | tee $(M9_BUILD)/sha256.log
+
+m9-all: m9-host-test m9-audit

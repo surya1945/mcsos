@@ -9,6 +9,7 @@
 #include <mcsos/kernel/vmm.h>
 #include <mcsos/kernel/version.h>
 #include <mcsos/kmem.h>
+#include <mcsos/kernel/sched.h>
 
 extern char __kernel_start[];
 extern char __kernel_end[];
@@ -66,6 +67,35 @@ static void m8_heap_bootstrap(void) {
     log_key_value_hex64("m8_free_bytes", (uint64_t)st.free_bytes);
     log_key_value_hex64("m8_largest_free", (uint64_t)st.largest_free);
     log_key_value_hex64("m8_block_count", (uint64_t)st.block_count);
+}
+
+static mcsos_scheduler_t g_sched;
+static mcsos_thread_t g_boot_thread;
+static mcsos_thread_t g_thread_a;
+static mcsos_thread_t g_thread_b;
+static unsigned char g_stack_a[8192] __attribute__((aligned(16)));
+static unsigned char g_stack_b[8192] __attribute__((aligned(16)));
+
+static void demo_thread_a(void *arg) {
+    (void)arg;
+    for (int i = 0; i < 3; i++) {
+        log_writeln("[M9] thread A tick");
+        mcsos_sched_yield(&g_sched);
+    }
+    for (;;) {
+        mcsos_sched_yield(&g_sched);
+    }
+}
+
+static void demo_thread_b(void *arg) {
+    (void)arg;
+    for (int i = 0; i < 3; i++) {
+        log_writeln("[M9] thread B tick");
+        mcsos_sched_yield(&g_sched);
+    }
+    for (;;) {
+        mcsos_sched_yield(&g_sched);
+    }
 }
 
 void kmain(void) {
@@ -141,6 +171,27 @@ void kmain(void) {
     /* --- M8: kernel heap bootstrap --------------------------------- */
     log_writeln("[MCSOS:M8] boot: kernel heap bring-up start");
     m8_heap_bootstrap();
+
+    /* --- M9: scheduler bring-up ------------------------------------ */
+    if (mcsos_scheduler_init(&g_sched, &g_boot_thread) != MCSOS_SCHED_OK) {
+        KERNEL_PANIC("M9: mcsos_scheduler_init failed", 0);
+    }
+    if (mcsos_thread_prepare(&g_thread_a, "demo-a", demo_thread_a, 0,
+                              g_stack_a, sizeof(g_stack_a), g_sched.next_id++) != MCSOS_SCHED_OK) {
+        KERNEL_PANIC("M9: thread_prepare A failed", 0);
+    }
+    if (mcsos_thread_prepare(&g_thread_b, "demo-b", demo_thread_b, 0,
+                              g_stack_b, sizeof(g_stack_b), g_sched.next_id++) != MCSOS_SCHED_OK) {
+        KERNEL_PANIC("M9: thread_prepare B failed", 0);
+    }
+    if (mcsos_sched_enqueue(&g_sched, &g_thread_a) != MCSOS_SCHED_OK) {
+        KERNEL_PANIC("M9: enqueue A failed", 0);
+    }
+    if (mcsos_sched_enqueue(&g_sched, &g_thread_b) != MCSOS_SCHED_OK) {
+        KERNEL_PANIC("M9: enqueue B failed", 0);
+    }
+    log_writeln("[M9] scheduler initialized");
+    mcsos_sched_yield(&g_sched);
 
     /* --- Enable interrupts dan idle loop -------------------------- */
     log_writeln("[MCSOS:M6] sti: enabling interrupts");
