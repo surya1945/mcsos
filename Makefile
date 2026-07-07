@@ -112,6 +112,7 @@ audit: inspect breakpoint panic
 >! $(NM) -u $(BP_KERNEL) | grep .
 >! $(NM) -u $(PANIC_KERNEL) | grep .
 >grep -q 'isr_stub_14' $(SYMS)
+>grep -q 'isr_stub_128' $(SYMS)
 >grep -q 'x86_64_exception_stubs' $(SYMS)
 >$(READELF) -S $(KERNEL) | grep -q '.text'
 >$(READELF) -S $(KERNEL) | grep -q '.rodata'
@@ -243,3 +244,34 @@ m9-audit: m9-freestanding
 >sha256sum $(M9_HOST_BIN) $(M9_COMBINED) | tee $(M9_BUILD)/sha256.log
 
 m9-all: m9-host-test m9-audit
+
+# ------------------------------------------------------------------ #
+# M10 ABI syscall / dispatcher: host unit test and object audit       #
+# ------------------------------------------------------------------ #
+M10_BUILD    := $(BUILD_DIR)/m10
+M10_HOST_BIN := $(M10_BUILD)/m10_host_test
+M10_OBJ      := $(M10_BUILD)/syscall.freestanding.o
+
+.PHONY: m10-clean m10-host-test m10-freestanding m10-audit m10-all
+
+m10-clean:
+>rm -rf $(M10_BUILD)
+
+m10-host-test:
+>mkdir -p $(M10_BUILD)
+>$(HOSTCC) -std=c17 -Wall -Wextra -Werror -Ikernel/include \
+>  tests/test_syscall.c kernel/core/syscall.c \
+>  -o $(M10_HOST_BIN)
+>$(M10_HOST_BIN) | tee $(M10_BUILD)/test_syscall.log
+
+m10-freestanding:
+>mkdir -p $(M10_BUILD)
+>$(CC) $(COMMON_CFLAGS) -c kernel/core/syscall.c -o $(M10_OBJ)
+
+m10-audit: m10-freestanding
+>$(NM) -u $(M10_OBJ) | tee $(M10_BUILD)/nm_undefined.log
+>test ! -s $(M10_BUILD)/nm_undefined.log
+>$(READELF) -h $(M10_OBJ) | tee $(M10_BUILD)/readelf_header.log
+>sha256sum $(M10_HOST_BIN) $(M10_OBJ) | tee $(M10_BUILD)/sha256.log
+
+m10-all: m10-host-test m10-audit

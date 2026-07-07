@@ -5,6 +5,7 @@
 #include <mcsos/kernel/log.h>
 #include <mcsos/kernel/panic.h>
 #include <mcsos/kernel/vmm.h>
+#include <mcsos/kernel/syscall.h>
 
 static const char *exception_names[32] = {
     "#DE Divide Error",
@@ -64,6 +65,16 @@ void x86_64_trap_dispatch(x86_64_trap_frame_t *frame) {
         log_writeln("[M5] breakpoint handled; returning");
         return;
     }
+
+    /* M10: syscall entry vector 0x80 (kernel-only smoke test) */
+    if (frame->vector == MCSOS_SYSCALL_INT80_VECTOR) {
+        int64_t ret = mcsos_syscall_dispatch(frame->rax, frame->rdi, frame->rsi,
+                                              frame->rdx, frame->r10, frame->r8,
+                                              frame->r9);
+        frame->rax = (uint64_t)ret;
+        return;
+    }
+
 
     /* Page fault: vector 14, dump CR2 sebelum panic */
     if (frame->vector == 14u) {

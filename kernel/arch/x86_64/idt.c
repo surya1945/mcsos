@@ -45,6 +45,9 @@ void x86_64_idt_init(void) {
             X86_64_IDT_GATE_INTERRUPT);
     }
 
+    /* M10: vector 0x80 syscall gate, kernel-only smoke test (DPL 0) */
+    x86_64_idt_set_gate(0x80u, (uint64_t)(uintptr_t)isr_stub_128, X86_64_IDT_GATE_INTERRUPT);
+
     idtr.limit = (uint16_t)(sizeof(idt) - 1u);
     idtr.base  = (uint64_t)(uintptr_t)&idt[0];
 

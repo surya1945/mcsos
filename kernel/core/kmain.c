@@ -10,6 +10,7 @@
 #include <mcsos/kernel/version.h>
 #include <mcsos/kmem.h>
 #include <mcsos/kernel/sched.h>
+#include <mcsos/kernel/syscall.h>
 
 extern char __kernel_start[];
 extern char __kernel_end[];
@@ -96,6 +97,73 @@ static void demo_thread_b(void *arg) {
     for (;;) {
         mcsos_sched_yield(&g_sched);
     }
+}
+
+extern void serial_putc(char c);
+
+static int k_yield_current(void) {
+    return mcsos_sched_yield(&g_sched);
+}
+
+static void k_exit_current(int code) {
+    /* M10: scheduler M9 belum punya thread_exit/teardown aman.
+     * Untuk smoke test kernel-only, exit_thread wajib gagal terkontrol
+     * dulu (bukan mengubah state thread langsung). */
+    log_writeln("[M10] exit_thread: teardown belum tersedia di M9");
+    log_key_value_hex64("exit_code", (uint64_t)(unsigned)code);
+    KERNEL_PANIC("M10: exit_thread stub - scheduler teardown not ready", (uint64_t)(unsigned)code);
+}
+
+static int64_t k_write_serial(const char *buf, size_t len) {
+    for (size_t i = 0; i < len; ++i) {
+        serial_putc(buf[i]);
+    }
+    return (int64_t)len;
+}
+
+#define MCSOS_M10_USER_REGION_BASE  0x0000000000600000ULL
+#define MCSOS_M10_USER_REGION_LIMIT 0x0000000000700000ULL
+
+static void m10_syscall_bringup(void) {
+    mcsos_syscall_ops_t ops = {
+        .get_ticks     = timer_ticks,
+        .yield_current = k_yield_current,
+        .exit_current  = k_exit_current,
+        .write_serial  = k_write_serial,
+    };
+    mcsos_syscall_init(&ops);
+    mcsos_syscall_set_user_region((mcsos_user_region_t){
+        .base  = MCSOS_M10_USER_REGION_BASE,
+        .limit = MCSOS_M10_USER_REGION_LIMIT,
+    });
+    log_writeln("[M10] syscall init");
+
+    int64_t r = mcsos_syscall_dispatch(MCSOS_SYS_PING, 0, 0, 0, 0, 0, 0);
+    if (r != 0x2605020AL) {
+        KERNEL_PANIC("M10 syscall ping failed", (uint64_t)r);
+    }
+    log_writeln("[M10] syscall ping ok");
+
+    int64_t t = mcsos_syscall_dispatch(MCSOS_SYS_GET_TICKS, 0, 0, 0, 0, 0, 0);
+    log_key_value_hex64("m10_get_ticks", (uint64_t)t);
+    log_writeln("[M10] syscall get_ticks ok");
+
+    log_writeln("[M10] syscall smoke done");
+
+    /* M10 lanjutan: uji entry int 0x80 sungguhan (kernel-only, DPL 0) */
+    long int80_ret;
+    __asm__ volatile (
+        "movq $0, %%rax\n\t"
+        "int $0x80\n\t"
+        : "=a"(int80_ret)
+        :
+        : "rcx", "r11", "memory"
+    );
+    if (int80_ret != 0x2605020AL) {
+        log_key_value_hex64("m10_int80_ret", (uint64_t)int80_ret);
+        KERNEL_PANIC("M10 int 0x80 smoke test failed", (uint64_t)int80_ret);
+    }
+    log_writeln("[M10] syscall int80 ok");
 }
 
 void kmain(void) {
@@ -191,6 +259,7 @@ void kmain(void) {
         KERNEL_PANIC("M9: enqueue B failed", 0);
     }
     log_writeln("[M9] scheduler initialized");
+    m10_syscall_bringup();
     mcsos_sched_yield(&g_sched);
 
     /* --- Enable interrupts dan idle loop -------------------------- */
