@@ -25,3 +25,8 @@ __pycache__/
 # Temporary files
 *.tmp
 *.swp
+
+# Backup/scratch files pribadi selama debugging M11 (bukan bagian resmi)
+*.bak_before_m11
+*.bak_before_restore_m11
+restore_m11_kmain.py

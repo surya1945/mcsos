@@ -24,14 +24,14 @@ COMMON_CFLAGS := \
   -m64 -march=x86-64 -mabi=sysv -mno-red-zone \
   -mno-mmx -mno-sse -mno-sse2 -mcmodel=kernel \
   -Wall -Wextra -Werror \
-  -Ikernel/arch/x86_64/include -Ikernel/include
+  -Ikernel/arch/x86_64/include -Ikernel/include -Iinclude
 
 COMMON_ASFLAGS := \
   --target=x86_64-unknown-none-elf \
   -ffreestanding -fno-pic -fno-pie \
   -m64 -mno-red-zone \
   -Wall -Wextra -Werror \
-  -Ikernel/arch/x86_64/include -Ikernel/include
+  -Ikernel/arch/x86_64/include -Ikernel/include -Iinclude
 
 CFLAGS      := $(COMMON_CFLAGS)
 ASFLAGS     := $(COMMON_ASFLAGS)
