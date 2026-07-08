@@ -1,7 +1,10 @@
 #include <mcsos/kernel/syscall.h>
+#include "mcs_vfs.h"
 
 static mcsos_syscall_ops_t g_ops;
 static mcsos_user_region_t g_user_region;
+static mcs_process_t *g_vfs_proc = (mcs_process_t *)0;
+static mcs_ramfs_t *g_vfs_fs = (mcs_ramfs_t *)0;
 
 static int64_t default_write_serial(const char *buf, size_t len) {
     (void)buf;
@@ -23,6 +26,11 @@ void mcsos_syscall_init(const mcsos_syscall_ops_t *ops) {
 
 void mcsos_syscall_set_user_region(mcsos_user_region_t region) {
     g_user_region = region;
+}
+
+void mcsos_syscall_set_vfs_context(void *process, void *ramfs) {
+    g_vfs_proc = (mcs_process_t *)process;
+    g_vfs_fs = (mcs_ramfs_t *)ramfs;
 }
 
 int mcsos_user_check_range(uintptr_t addr, size_t len) {
@@ -87,6 +95,48 @@ static int64_t sys_exit_thread(uint64_t code, uint64_t a1, uint64_t a2,
     return MCSOS_OK;
 }
 
+/* M13: wrapper dispatch VFS. Path/buffer belum di-copy_from_user penuh,
+ * hanya divalidasi lewat mcsos_user_check_range (residual risk yang sama
+ * dengan sys_write_serial di atas; lihat OS_panduan_M13.md Bagian 17). */
+static int64_t sys_vfs_open(uint64_t path_ptr, uint64_t flags, uint64_t a2,
+                             uint64_t a3, uint64_t a4, uint64_t a5) {
+    (void)a2; (void)a3; (void)a4; (void)a5;
+    if (g_vfs_proc == 0 || g_vfs_fs == 0) return MCSOS_EBUSY;
+    if (path_ptr == 0u) return MCSOS_EINVAL;
+    if (!mcsos_user_check_range((uintptr_t)path_ptr, MCS_MAX_PATH)) return MCSOS_EFAULT;
+    return (int64_t)mcs_sys_open(g_vfs_proc, g_vfs_fs, (const char *)(uintptr_t)path_ptr, (uint32_t)flags);
+}
+
+static int64_t sys_vfs_read(uint64_t fd, uint64_t buf_ptr, uint64_t len,
+                             uint64_t a3, uint64_t a4, uint64_t a5) {
+    (void)a3; (void)a4; (void)a5;
+    if (g_vfs_proc == 0) return MCSOS_EBUSY;
+    if (len > 0u && !mcsos_user_check_range((uintptr_t)buf_ptr, (size_t)len)) return MCSOS_EFAULT;
+    return (int64_t)mcs_sys_read(g_vfs_proc, (int)fd, (void *)(uintptr_t)buf_ptr, (size_t)len);
+}
+
+static int64_t sys_vfs_write(uint64_t fd, uint64_t buf_ptr, uint64_t len,
+                              uint64_t a3, uint64_t a4, uint64_t a5) {
+    (void)a3; (void)a4; (void)a5;
+    if (g_vfs_proc == 0) return MCSOS_EBUSY;
+    if (len > 0u && !mcsos_user_check_range((uintptr_t)buf_ptr, (size_t)len)) return MCSOS_EFAULT;
+    return (int64_t)mcs_sys_write(g_vfs_proc, (int)fd, (const void *)(uintptr_t)buf_ptr, (size_t)len);
+}
+
+static int64_t sys_vfs_close(uint64_t fd, uint64_t a1, uint64_t a2,
+                              uint64_t a3, uint64_t a4, uint64_t a5) {
+    (void)a1; (void)a2; (void)a3; (void)a4; (void)a5;
+    if (g_vfs_proc == 0) return MCSOS_EBUSY;
+    return (int64_t)mcs_sys_close(g_vfs_proc, (int)fd);
+}
+
+static int64_t sys_vfs_lseek(uint64_t fd, uint64_t offset, uint64_t whence,
+                              uint64_t a3, uint64_t a4, uint64_t a5) {
+    (void)a3; (void)a4; (void)a5;
+    if (g_vfs_proc == 0) return MCSOS_EBUSY;
+    return (int64_t)mcs_sys_lseek(g_vfs_proc, (int)fd, (long)offset, (int)whence);
+}
+
 typedef int64_t (*syscall_fn_t)(uint64_t, uint64_t, uint64_t,
                                  uint64_t, uint64_t, uint64_t);
 
@@ -95,7 +145,12 @@ static syscall_fn_t g_table[MCSOS_SYS_MAX] = {
     sys_get_ticks,
     sys_write_serial,
     sys_yield,
-    sys_exit_thread
+    sys_exit_thread,
+    sys_vfs_open,
+    sys_vfs_read,
+    sys_vfs_write,
+    sys_vfs_close,
+    sys_vfs_lseek
 };
 
 int64_t mcsos_syscall_dispatch(uint64_t nr, uint64_t arg0, uint64_t arg1,

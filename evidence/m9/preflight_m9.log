@@ -1,0 +1,71 @@
+== git ==
+/home/suryana/src/mcsos
+d51b605
+ M Makefile
+?? arch/
+?? include/
+?? kernel/mcsos_thread.c
+?? tests/test_scheduler.c
+
+== tools ==
+Ubuntu clang version 21.1.8 (6ubuntu1)
+Target: x86_64-pc-linux-gnu
+Thread model: posix
+InstalledDir: /usr/lib/llvm-21/bin
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+Ubuntu LLD 21.1.8 (compatible with GNU linkers)
+GNU ld (GNU Binutils for Ubuntu) 2.46
+GNU Make 4.4.1
+QEMU emulator version 10.2.1 (Debian 1:10.2.1+ds-1ubuntu3.1)
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+GNU gdb (Ubuntu 17.1-2ubuntu1) 17.1
+
+== previous artifacts ==
+build/kernel.breakpoint.elf
+build/kernel.breakpoint.map
+build/kernel.disasm.txt
+build/kernel.elf
+build/kernel.map
+build/kernel.panic.elf
+build/kernel.panic.map
+build/kernel.readelf.header.txt
+build/kernel.readelf.programs.txt
+build/kernel.syms.txt
+build/m6_qemu.log
+build/m8/qemu_m8.log
+build/m9/context_switch.o
+build/m9/m9_scheduler_combined.o
+build/m9/mcsos_thread.freestanding.o
+build/m9/nm_undefined.log
+build/m9/objdump_key.log
+build/m9/readelf_header.log
+build/m9/sha256.log
+build/m9/test_scheduler.log
+build/mcsos.iso
+evidence/M3/kernel.disasm.txt
+evidence/M3/kernel.elf
+evidence/M3/kernel.map
+evidence/M3/kernel.readelf.header.txt
+evidence/M3/kernel.readelf.programs.txt
+evidence/M3/kernel.syms.txt
+evidence/M3/m3_audit_disasm.txt
+evidence/M3/m3_audit_readelf_header.txt
+evidence/M3/m3_audit_readelf_programs.txt
+evidence/M3/m3_audit_symbols.txt
+evidence/M3/m3_serial.log
+evidence/M3/manifest.txt
+evidence/M4/kernel.disasm.txt
+evidence/M4/kernel.elf
+evidence/M4/kernel.map
+evidence/M4/kernel.readelf.header.txt
+evidence/M4/kernel.readelf.programs.txt
+evidence/M4/kernel.syms.txt
+evidence/M4/m4-qemu-serial.log
+evidence/M4/manifest.txt
+evidence/m5/disassembly.txt
+evidence/m5/m5-qemu.log
+evidence/m5/readelf-header.txt
+evidence/m5/readelf-program-headers.txt
+evidence/m5/symbols.txt
+evidence/m5/undefined.txt
+evidence/m9/preflight_m9.log

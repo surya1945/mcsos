@@ -1,0 +1,108 @@
+             VMA              LMA     Size Align Out     In      Symbol
+               0                0 ffffffff80000000     1 . = 0xffffffff80000000
+ffffffff80000000                0        0     1 __kernel_start = .
+ffffffff80000000 ffffffff80000000      e18  4096 .text
+ffffffff80000000 ffffffff80000000      1f7    16         build/normal/kernel/arch/x86_64/idt.o:(.text)
+ffffffff80000000 ffffffff80000000       94     1                 x86_64_idt_set_gate
+ffffffff800000a0 ffffffff800000a0        d     1                 x86_64_idt_base_for_test
+ffffffff800000b0 ffffffff800000b0        d     1                 x86_64_idt_limit_for_test
+ffffffff800000c0 ffffffff800000c0      10f     1                 x86_64_idt_init
+ffffffff800001d0 ffffffff800001d0       16     1                 lidt
+ffffffff800001f0 ffffffff800001f0        7     1                 x86_64_trigger_breakpoint_for_test
+ffffffff80000200 ffffffff80000200      1b7    16         build/normal/kernel/core/kmain.o:(.text)
+ffffffff80000200 ffffffff80000200       b2     1                 kmain
+ffffffff800002c0 ffffffff800002c0       15     1                 cpu_read_rflags
+ffffffff800002e0 ffffffff800002e0       a8     1                 m4_selftest
+ffffffff80000390 ffffffff80000390       10     1                 cpu_halt_forever
+ffffffff800003a0 ffffffff800003a0        7     1                 cpu_cli
+ffffffff800003b0 ffffffff800003b0        7     1                 cpu_hlt
+ffffffff800003c0 ffffffff800003c0      16e    16         build/normal/kernel/core/log.o:(.text)
+ffffffff800003c0 ffffffff800003c0       15     1                 log_init
+ffffffff800003e0 ffffffff800003e0       39     1                 log_putc
+ffffffff80000420 ffffffff80000420       35     1                 log_write
+ffffffff80000460 ffffffff80000460       25     1                 log_writeln
+ffffffff80000490 ffffffff80000490       5a     1                 log_hex64
+ffffffff800004f0 ffffffff800004f0       3e     1                 log_key_value_hex64
+ffffffff80000530 ffffffff80000530      247    16         build/normal/kernel/core/panic.o:(.text)
+ffffffff80000530 ffffffff80000530      146     1                 kernel_panic_at
+ffffffff80000680 ffffffff80000680       15     1                 cpu_read_rflags
+ffffffff800006a0 ffffffff800006a0        7     1                 cpu_cli
+ffffffff800006b0 ffffffff800006b0       a1     1                 log_dec_u32
+ffffffff80000760 ffffffff80000760       10     1                 cpu_halt_forever
+ffffffff80000770 ffffffff80000770        7     1                 cpu_hlt
+ffffffff80000780 ffffffff80000780      1b0    16         build/normal/kernel/core/serial.o:(.text)
+ffffffff80000780 ffffffff80000780       6d     1                 serial_init
+ffffffff800007f0 ffffffff800007f0       23     1                 outb
+ffffffff80000820 ffffffff80000820       67     1                 serial_putc
+ffffffff80000890 ffffffff80000890       21     1                 serial_transmit_empty
+ffffffff800008c0 ffffffff800008c0       44     1                 serial_write
+ffffffff80000910 ffffffff80000910       20     1                 inb
+ffffffff80000930 ffffffff80000930      1d2    16         build/normal/kernel/core/trap.o:(.text)
+ffffffff80000930 ffffffff80000930        d     1                 m4_trap_count_for_test
+ffffffff80000940 ffffffff80000940       aa     1                 x86_64_trap_dispatch
+ffffffff800009f0 ffffffff800009f0       3a     1                 trap_name
+ffffffff80000a30 ffffffff80000a30       d2     1                 log_trap_frame
+ffffffff80000b10 ffffffff80000b10      1c0    16         build/normal/kernel/lib/memory.o:(.text)
+ffffffff80000b10 ffffffff80000b10       52     1                 memset
+ffffffff80000b70 ffffffff80000b70       67     1                 memcpy
+ffffffff80000be0 ffffffff80000be0       f0     1                 memmove
+ffffffff80000cd0 ffffffff80000cd0      148     4         build/normal/kernel/arch/x86_64/isr.o:(.text)
+ffffffff80000cd0 ffffffff80000cd0       3c     1                 isr_common
+ffffffff80000d0c ffffffff80000d0c        9     1                 isr_stub_0
+ffffffff80000d15 ffffffff80000d15        9     1                 isr_stub_1
+ffffffff80000d1e ffffffff80000d1e        9     1                 isr_stub_2
+ffffffff80000d27 ffffffff80000d27        9     1                 isr_stub_3
+ffffffff80000d30 ffffffff80000d30        9     1                 isr_stub_4
+ffffffff80000d39 ffffffff80000d39        9     1                 isr_stub_5
+ffffffff80000d42 ffffffff80000d42        9     1                 isr_stub_6
+ffffffff80000d4b ffffffff80000d4b        9     1                 isr_stub_7
+ffffffff80000d54 ffffffff80000d54        7     1                 isr_stub_8
+ffffffff80000d5b ffffffff80000d5b        9     1                 isr_stub_9
+ffffffff80000d64 ffffffff80000d64        7     1                 isr_stub_10
+ffffffff80000d6b ffffffff80000d6b        7     1                 isr_stub_11
+ffffffff80000d72 ffffffff80000d72        7     1                 isr_stub_12
+ffffffff80000d79 ffffffff80000d79        7     1                 isr_stub_13
+ffffffff80000d80 ffffffff80000d80        7     1                 isr_stub_14
+ffffffff80000d87 ffffffff80000d87        9     1                 isr_stub_15
+ffffffff80000d90 ffffffff80000d90        9     1                 isr_stub_16
+ffffffff80000d99 ffffffff80000d99        7     1                 isr_stub_17
+ffffffff80000da0 ffffffff80000da0        9     1                 isr_stub_18
+ffffffff80000da9 ffffffff80000da9        9     1                 isr_stub_19
+ffffffff80000db2 ffffffff80000db2        9     1                 isr_stub_20
+ffffffff80000dbb ffffffff80000dbb        7     1                 isr_stub_21
+ffffffff80000dc2 ffffffff80000dc2        9     1                 isr_stub_22
+ffffffff80000dcb ffffffff80000dcb        9     1                 isr_stub_23
+ffffffff80000dd4 ffffffff80000dd4        9     1                 isr_stub_24
+ffffffff80000ddd ffffffff80000ddd        9     1                 isr_stub_25
+ffffffff80000de6 ffffffff80000de6        9     1                 isr_stub_26
+ffffffff80000def ffffffff80000def        9     1                 isr_stub_27
+ffffffff80000df8 ffffffff80000df8        9     1                 isr_stub_28
+ffffffff80000e01 ffffffff80000e01        7     1                 isr_stub_29
+ffffffff80000e08 ffffffff80000e08        7     1                 isr_stub_30
+ffffffff80000e0f ffffffff80000e0f        9     1                 isr_stub_31
+ffffffff80001000 ffffffff80001000      768  4096 .rodata
+ffffffff80001000 ffffffff80001000      64a     1         <internal>:(.rodata.str1.1)
+ffffffff80001650 ffffffff80001650       11    16         build/normal/kernel/core/log.o:(.rodata)
+ffffffff80001650 ffffffff80001650       11     1                 log_hex64.digits
+ffffffff80001668 ffffffff80001668      100     8         build/normal/kernel/arch/x86_64/isr.o:(.rodata)
+ffffffff80001668 ffffffff80001668      100     1                 x86_64_exception_stubs
+ffffffff80002000 ffffffff80002000      100  4096 .data
+ffffffff80002000 ffffffff80002000      100    16         build/normal/kernel/core/trap.o:(.data)
+ffffffff80002000 ffffffff80002000      100     1                 exception_names
+ffffffff80003000 ffffffff80003000     1018  4096 .bss
+ffffffff80003000 ffffffff80003000     100a    16         build/normal/kernel/arch/x86_64/idt.o:(.bss)
+ffffffff80003000 ffffffff80003000     1000     1                 idt
+ffffffff80004000 ffffffff80004000        a     1                 idtr
+ffffffff8000400c ffffffff8000400c        4     4         build/normal/kernel/core/log.o:(.bss)
+ffffffff8000400c ffffffff8000400c        4     1                 g_log_ready
+ffffffff80004010 ffffffff80004010        8     8         build/normal/kernel/core/trap.o:(.bss)
+ffffffff80004010 ffffffff80004010        8     1                 trap_count
+ffffffff80004018 ffffffff80004018        0     1 __kernel_end = .
+               0                0       42     1 .comment
+               0                0       42     1         <internal>:(.comment)
+               0                0      828     8 .symtab
+               0                0      828     8         <internal>:(.symtab)
+               0                0       3d     1 .shstrtab
+               0                0       3d     1         <internal>:(.shstrtab)
+               0                0      41f     1 .strtab
+               0                0      41f     1         <internal>:(.strtab)

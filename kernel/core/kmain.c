@@ -13,6 +13,7 @@
 #include <mcsos/kernel/syscall.h>
 #include <mcsos/user/m11_elf_loader.h>
 #include "mcs_sync.h"
+#include "mcs_vfs.h"
 
 extern char __kernel_start[];
 extern char __kernel_end[];
@@ -222,6 +223,48 @@ static void m11_run_boot_smoke(void) {
     }
 }
 
+static mcs_ramfs_t g_kernel_ramfs;
+static mcs_process_t g_kernel_process;
+
+static void m13_vfs_bringup(void) {
+    char buf[32];
+    mcs_ssize_t n;
+    int fd;
+    size_t i;
+
+    mcs_ramfs_init(&g_kernel_ramfs);
+    if (mcs_ramfs_seed_file(&g_kernel_ramfs, "/m13_demo.txt",
+                             (const uint8_t *)"mcsos-m13-ramfs", 15) != MCS_OK) {
+        KERNEL_PANIC("M13: seed file failed", 0);
+    }
+
+    g_kernel_process.pid = 1u;
+    mcs_fd_table_init(&g_kernel_process.fd_table);
+    mcsos_syscall_set_vfs_context(&g_kernel_process, &g_kernel_ramfs);
+
+    fd = mcs_sys_open(&g_kernel_process, &g_kernel_ramfs, "/m13_demo.txt", MCS_O_RDONLY);
+    if (fd < 0) {
+        KERNEL_PANIC("M13: sys_open demo file failed", (uint64_t)(int64_t)fd);
+    }
+
+    for (i = 0; i < sizeof(buf); i++) { buf[i] = 0; }
+    n = mcs_sys_read(&g_kernel_process, fd, buf, 15);
+    if (n != 15) {
+        KERNEL_PANIC("M13: sys_read demo file failed", (uint64_t)(int64_t)n);
+    }
+
+    if (mcs_sys_close(&g_kernel_process, fd) != MCS_OK) {
+        KERNEL_PANIC("M13: sys_close demo file failed", 0);
+    }
+
+    if (mcs_sys_read(&g_kernel_process, fd, buf, 1) != MCS_EBADF) {
+        KERNEL_PANIC("M13: use-after-close should return EBADF", 0);
+    }
+
+    log_key_value_hex64("m13_demo_bytes_read", (uint64_t)n);
+    log_writeln("[M13] vfs/fd/ramfs selftest passed");
+}
+
 static void m12_sync_selftest(void) {
     mcs_lockdep_state_t boot_lockdep;
     mcs_spinlock_t boot_stats_lock;
@@ -346,6 +389,7 @@ void kmain(void) {
     m10_syscall_bringup();
     m11_run_boot_smoke();
     m12_sync_selftest();
+    m13_vfs_bringup();
     mcsos_sched_yield(&g_sched);
 
     /* --- Enable interrupts dan idle loop -------------------------- */

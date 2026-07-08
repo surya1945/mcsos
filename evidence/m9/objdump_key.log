@@ -1,0 +1,49 @@
+  25:	e9 1d 01 00 00       	jmp    147 <mcsos_scheduler_init+0x147>
+ 14f:	c3                   	ret
+ 1bd:	c3                   	ret
+ 200:	e9 6c 01 00 00       	jmp    371 <mcsos_thread_prepare+0x1b1>
+ 216:	e9 56 01 00 00       	jmp    371 <mcsos_thread_prepare+0x1b1>
+ 240:	e9 2c 01 00 00       	jmp    371 <mcsos_thread_prepare+0x1b1>
+ 272:	e9 fa 00 00 00       	jmp    371 <mcsos_thread_prepare+0x1b1>
+ 379:	c3                   	ret
+ 3a8:	c3                   	ret
+ 3e6:	e9 9c 00 00 00       	jmp    487 <mcsos_sched_enqueue+0xd7>
+ 410:	eb 75                	jmp    487 <mcsos_sched_enqueue+0xd7>
+ 44f:	eb 1f                	jmp    470 <mcsos_sched_enqueue+0xc0>
+ 48f:	c3                   	ret
+ 4cc:	c3                   	ret
+ 4f5:	eb 7d                	jmp    574 <mcsos_sched_pick_next+0xa4>
+ 516:	eb 5c                	jmp    574 <mcsos_sched_pick_next+0xa4>
+ 57d:	c3                   	ret
+ 5b5:	e9 04 01 00 00       	jmp    6be <mcsos_sched_yield+0x13e>
+ 5e7:	e9 d2 00 00 00       	jmp    6be <mcsos_sched_yield+0x13e>
+ 608:	e9 b1 00 00 00       	jmp    6be <mcsos_sched_yield+0x13e>
+ 64c:	eb 70                	jmp    6be <mcsos_sched_yield+0x13e>
+ 64e:	eb 00                	jmp    650 <mcsos_sched_yield+0xd0>
+ 6c6:	c3                   	ret
+ 705:	eb 30                	jmp    737 <mcsos_sched_tick+0x67>
+ 73f:	c3                   	ret
+ 775:	eb 34                	jmp    7ab <mcsos_thread_block_current+0x6b>
+ 78f:	eb 1a                	jmp    7ab <mcsos_thread_block_current+0x6b>
+ 7b3:	c3                   	ret
+ 7e5:	eb 23                	jmp    80a <mcsos_thread_mark_ready+0x4a>
+ 7f8:	eb 10                	jmp    80a <mcsos_thread_mark_ready+0x4a>
+ 812:	c3                   	ret
+ 845:	eb 40                	jmp    887 <mcsos_sched_ready_count+0x67>
+ 87d:	eb dc                	jmp    85b <mcsos_sched_ready_count+0x3b>
+ 890:	c3                   	ret
+ 8d5:	e9 dc 00 00 00       	jmp    9b6 <mcsos_sched_validate+0x116>
+ 920:	e9 91 00 00 00       	jmp    9b6 <mcsos_sched_validate+0x116>
+ 939:	eb 7b                	jmp    9b6 <mcsos_sched_validate+0x116>
+ 97a:	eb 3a                	jmp    9b6 <mcsos_sched_validate+0x116>
+ 97c:	e9 75 ff ff ff       	jmp    8f6 <mcsos_sched_validate+0x56>
+ 996:	eb 1e                	jmp    9b6 <mcsos_sched_validate+0x116>
+ 9ad:	eb 07                	jmp    9b6 <mcsos_sched_validate+0x116>
+ 9be:	c3                   	ret
+00000000000009c0 <mcsos_context_switch>:
+ 9c0:	48 8d 05 3d 00 00 00 	lea    0x3d(%rip),%rax        # a04 <mcsos_context_switch+0x44>
+ a01:	ff 66 38             	jmp    *0x38(%rsi)
+ a04:	c3                   	ret
+0000000000000a05 <mcsos_thread_trampoline>:
+ a13:	f4                   	hlt
+ a14:	eb fd                	jmp    a13 <mcsos_thread_trampoline+0xe>

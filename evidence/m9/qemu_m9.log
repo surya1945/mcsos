@@ -1,0 +1,31 @@
+limine: Loading executable `boot():/boot/kernel.elf`...
+MCSOS 260502 M6 kernel entered
+[MCSOS:M6] boot: physical memory manager bring-up start
+idt_base=0xffffffff80007000
+idt_limit=0x0000000000000fff
+[M5] IDT loaded (vector 0-47)
+[MCSOS:M6] m5: idt/pic/pit ok
+[MCSOS:M6] pmm: init ok
+frame_count=0x0000000000100000
+free_frames=0x0000000000007f9f
+used_frames=0x00000000000f8061
+alloc_f1=0x0000000000001000
+alloc_f2=0x0000000000002000
+[MCSOS:M6] pmm: free f1 ok
+[MCSOS:M6] pmm: free f2 ok
+free_after=0x0000000000007f9f
+[MCSOS:M6] pmm: smoke test PASS
+[MCSOS:M7] vmm: core initialized
+[MCSOS:M8] boot: kernel heap bring-up start
+[MCSOS:M8] kmem: heap initialized
+m8_total_bytes=0x0000000000010000
+m8_free_bytes=0x000000000000ffd0
+m8_largest_free=0x000000000000ffd0
+m8_block_count=0x0000000000000001
+[M9] scheduler initialized
+[M9] thread A tick
+[M9] thread B tick
+[M9] thread A tick
+[M9] thread B tick
+[M9] thread A tick
+[M9] thread B tick

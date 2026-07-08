@@ -1,0 +1,52 @@
+             VMA              LMA     Size Align Out     In      Symbol
+               0                0 ffffffff80000000     1 . = 0xffffffff80000000
+ffffffff80000000                0        0     1 __kernel_start = .
+ffffffff80000000 ffffffff80000000      880  4096 .text
+ffffffff80000000 ffffffff80000000      147    16         build/normal/kernel/core/kmain.o:(.text)
+ffffffff80000000 ffffffff80000000       ad     1                 kmain
+ffffffff800000b0 ffffffff800000b0       15     1                 cpu_read_rflags
+ffffffff800000d0 ffffffff800000d0       48     1                 m3_selftest
+ffffffff80000120 ffffffff80000120       10     1                 cpu_halt_forever
+ffffffff80000130 ffffffff80000130        7     1                 cpu_cli
+ffffffff80000140 ffffffff80000140        7     1                 cpu_hlt
+ffffffff80000150 ffffffff80000150      16e    16         build/normal/kernel/core/log.o:(.text)
+ffffffff80000150 ffffffff80000150       15     1                 log_init
+ffffffff80000170 ffffffff80000170       39     1                 log_putc
+ffffffff800001b0 ffffffff800001b0       35     1                 log_write
+ffffffff800001f0 ffffffff800001f0       25     1                 log_writeln
+ffffffff80000220 ffffffff80000220       5a     1                 log_hex64
+ffffffff80000280 ffffffff80000280       3e     1                 log_key_value_hex64
+ffffffff800002c0 ffffffff800002c0      247    16         build/normal/kernel/core/panic.o:(.text)
+ffffffff800002c0 ffffffff800002c0      146     1                 kernel_panic_at
+ffffffff80000410 ffffffff80000410       15     1                 cpu_read_rflags
+ffffffff80000430 ffffffff80000430        7     1                 cpu_cli
+ffffffff80000440 ffffffff80000440       a1     1                 log_dec_u32
+ffffffff800004f0 ffffffff800004f0       10     1                 cpu_halt_forever
+ffffffff80000500 ffffffff80000500        7     1                 cpu_hlt
+ffffffff80000510 ffffffff80000510      1b0    16         build/normal/kernel/core/serial.o:(.text)
+ffffffff80000510 ffffffff80000510       6d     1                 serial_init
+ffffffff80000580 ffffffff80000580       23     1                 outb
+ffffffff800005b0 ffffffff800005b0       67     1                 serial_putc
+ffffffff80000620 ffffffff80000620       21     1                 serial_transmit_empty
+ffffffff80000650 ffffffff80000650       44     1                 serial_write
+ffffffff800006a0 ffffffff800006a0       20     1                 inb
+ffffffff800006c0 ffffffff800006c0      1c0    16         build/normal/kernel/lib/memory.o:(.text)
+ffffffff800006c0 ffffffff800006c0       52     1                 memset
+ffffffff80000720 ffffffff80000720       67     1                 memcpy
+ffffffff80000790 ffffffff80000790       f0     1                 memmove
+ffffffff80001000 ffffffff80001000      201  4096 .rodata
+ffffffff80001000 ffffffff80001000      1ec     1         <internal>:(.rodata.str1.1)
+ffffffff800011f0 ffffffff800011f0       11    16         build/normal/kernel/core/log.o:(.rodata)
+ffffffff800011f0 ffffffff800011f0       11     1                 log_hex64.digits
+ffffffff80002000 ffffffff80002000        4  4096 .bss
+ffffffff80002000 ffffffff80002000        4     4         build/normal/kernel/core/log.o:(.bss)
+ffffffff80002000 ffffffff80002000        4     1                 g_log_ready
+ffffffff80002004 ffffffff80002004        0     1 __kernel_end = .
+               0                0       42     1 .comment
+               0                0       42     1         <internal>:(.comment)
+               0                0      378     8 .symtab
+               0                0      378     8         <internal>:(.symtab)
+               0                0       37     1 .shstrtab
+               0                0       37     1         <internal>:(.shstrtab)
+               0                0      192     1 .strtab
+               0                0      192     1         <internal>:(.strtab)

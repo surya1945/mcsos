@@ -1,0 +1,14 @@
+limine: Loading executable `boot():/boot/kernel.elf`...
+MCSOS 260502 M4 kernel entered
+[MCSOS:M5] boot: external interrupt bring-up start
+idt_base=0xffffffff80004000
+idt_limit=0x0000000000000fff
+[M5] IDT loaded (vector 0-47)
+[MCSOS:M5] pic: remapped; mask master=master=0x00000000000000fe
+[MCSOS:M5] pic: mask slave=slave=0x00000000000000ff
+[MCSOS:M5] pit: configured 100Hz
+[MCSOS:M5] sti: enabling interrupts
+[MCSOS:TIMER] ticks=0x0000000000000064
+[MCSOS:TIMER] ticks=0x00000000000000c8
+[MCSOS:TIMER] ticks=0x000000000000012c
+[MCSOS:TIMER] ticks=0x0000000000000190
