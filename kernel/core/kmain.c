@@ -14,6 +14,7 @@
 #include <mcsos/user/m11_elf_loader.h>
 #include "mcs_sync.h"
 #include "mcs_vfs.h"
+#include <mcsos/block.h>
 
 extern char __kernel_start[];
 extern char __kernel_end[];
@@ -265,6 +266,46 @@ static void m13_vfs_bringup(void) {
     log_writeln("[M13] vfs/fd/ramfs selftest passed");
 }
 
+static unsigned char g_m14_ramdisk_storage[512u * 64u];
+static mcsos_blk_device_t g_m14_ramdisk_dev;
+static mcsos_ramblk_t g_m14_ramdisk;
+
+static void m14_block_bringup(void) {
+    uint8_t pattern[512];
+    uint8_t readback[512];
+    size_t i;
+
+    mcsos_blk_registry_reset();
+    if (mcsos_ramblk_init(&g_m14_ramdisk_dev, &g_m14_ramdisk, "ram0",
+                           g_m14_ramdisk_storage, sizeof(g_m14_ramdisk_storage),
+                           512u) != MCSOS_BLK_OK) {
+        KERNEL_PANIC("M14: ramblk init failed", 0);
+    }
+    if (mcsos_blk_register(&g_m14_ramdisk_dev) != MCSOS_BLK_OK) {
+        KERNEL_PANIC("M14: blk_register failed", 0);
+    }
+    for (i = 0; i < sizeof(pattern); i++) {
+        pattern[i] = (uint8_t)(i & 0xFFu);
+    }
+    if (mcsos_blk_write(&g_m14_ramdisk_dev, 0u, 1u, pattern) != MCSOS_BLK_OK) {
+        KERNEL_PANIC("M14: blk_write demo failed", 0);
+    }
+    for (i = 0; i < sizeof(readback); i++) {
+        readback[i] = 0;
+    }
+    if (mcsos_blk_read(&g_m14_ramdisk_dev, 0u, 1u, readback) != MCSOS_BLK_OK) {
+        KERNEL_PANIC("M14: blk_read demo failed", 0);
+    }
+    for (i = 0; i < sizeof(pattern); i++) {
+        if (pattern[i] != readback[i]) {
+            KERNEL_PANIC("M14: readback mismatch", (uint64_t)i);
+        }
+    }
+    log_key_value_hex64("m14_block_count", g_m14_ramdisk_dev.block_count);
+    log_key_value_hex64("m14_block_size", (uint64_t)g_m14_ramdisk_dev.block_size);
+    log_writeln("[M14] block layer initialized");
+    log_writeln("[M14] ramblk read/write selftest passed");
+}
 static void m12_sync_selftest(void) {
     mcs_lockdep_state_t boot_lockdep;
     mcs_spinlock_t boot_stats_lock;
@@ -390,6 +431,7 @@ void kmain(void) {
     m11_run_boot_smoke();
     m12_sync_selftest();
     m13_vfs_bringup();
+    m14_block_bringup();
     mcsos_sched_yield(&g_sched);
 
     /* --- Enable interrupts dan idle loop -------------------------- */
