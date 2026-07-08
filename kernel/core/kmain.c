@@ -12,6 +12,7 @@
 #include <mcsos/kernel/sched.h>
 #include <mcsos/kernel/syscall.h>
 #include <mcsos/user/m11_elf_loader.h>
+#include "mcs_sync.h"
 
 extern char __kernel_start[];
 extern char __kernel_end[];
@@ -221,6 +222,34 @@ static void m11_run_boot_smoke(void) {
     }
 }
 
+static void m12_sync_selftest(void) {
+    mcs_lockdep_state_t boot_lockdep;
+    mcs_spinlock_t boot_stats_lock;
+    uint64_t boot_counter = 0u;
+
+    mcs_lockdep_init(&boot_lockdep);
+    mcs_spin_init(&boot_stats_lock, 10u, "boot_stats");
+
+    if (mcs_lockdep_before_acquire(&boot_lockdep, 10u, "boot_stats") != MCS_SYNC_OK) {
+        KERNEL_PANIC("M12 lockdep acquire failed", 0);
+    }
+
+    mcs_spin_lock(&boot_stats_lock);
+    boot_counter++;
+    mcs_spin_unlock(&boot_stats_lock);
+
+    if (mcs_lockdep_after_release(&boot_lockdep, 10u, "boot_stats") != MCS_SYNC_OK) {
+        KERNEL_PANIC("M12 lockdep release failed", 0);
+    }
+
+    if (mcs_spin_is_locked(&boot_stats_lock)) {
+        KERNEL_PANIC("M12 spinlock stuck locked after selftest", 0);
+    }
+
+    log_key_value_hex64("m12_boot_counter", boot_counter);
+    log_writeln("[M12] sync selftest passed");
+}
+
 void kmain(void) {
     cpu_cli();
     log_init();
@@ -316,6 +345,7 @@ void kmain(void) {
     log_writeln("[M9] scheduler initialized");
     m10_syscall_bringup();
     m11_run_boot_smoke();
+    m12_sync_selftest();
     mcsos_sched_yield(&g_sched);
 
     /* --- Enable interrupts dan idle loop -------------------------- */

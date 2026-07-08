@@ -30,3 +30,7 @@ __pycache__/
 *.bak_before_m11
 *.bak_before_restore_m11
 restore_m11_kmain.py
+
+# Evidence log/map wajib disimpan untuk laporan praktikum, kecualikan dari *.log / *.map global
+!evidence/**/*.log
+!evidence/**/*.map
