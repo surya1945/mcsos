@@ -275,3 +275,36 @@ m10-audit: m10-freestanding
 >sha256sum $(M10_HOST_BIN) $(M10_OBJ) | tee $(M10_BUILD)/sha256.log
 
 m10-all: m10-host-test m10-audit
+
+# ------------------------------------------------------------------ #
+# M15 MCSFS1 filesystem persistent minimal: host test and object audit#
+# ------------------------------------------------------------------ #
+M15_HOST_BIN := artifacts/m15/test_mcsfs1
+M15_OBJ      := artifacts/m15/mcsfs1.o
+M15_REL_OBJ  := artifacts/m15/mcsfs1.rel.o
+
+.PHONY: m15-clean m15-host-test m15-freestanding m15-audit m15-all
+
+m15-clean:
+>rm -rf artifacts/m15/test_mcsfs1 artifacts/m15/mcsfs1.o artifacts/m15/mcsfs1.rel.o artifacts/m15/host_test.txt artifacts/m15/nm_undefined.txt artifacts/m15/readelf_header.txt artifacts/m15/objdump.txt artifacts/m15/SHA256SUMS.txt
+
+m15-host-test:
+>mkdir -p artifacts/m15
+>$(HOSTCC) -std=c17 -Wall -Wextra -Werror -O2 -g \
+>  tests/m15/test_mcsfs1.c fs/mcsfs1/mcsfs1.c \
+>  -o $(M15_HOST_BIN)
+>$(M15_HOST_BIN) | tee artifacts/m15/host_test.txt
+
+m15-freestanding:
+>mkdir -p artifacts/m15
+>$(CC) $(COMMON_CFLAGS) -c fs/mcsfs1/mcsfs1.c -o $(M15_OBJ)
+>$(LD) -r $(M15_OBJ) -o $(M15_REL_OBJ)
+
+m15-audit: m15-freestanding
+>$(NM) -u $(M15_REL_OBJ) | tee artifacts/m15/nm_undefined.txt
+>test ! -s artifacts/m15/nm_undefined.txt
+>$(READELF) -h $(M15_REL_OBJ) | tee artifacts/m15/readelf_header.txt
+>$(OBJDUMP) -dr $(M15_REL_OBJ) | tee artifacts/m15/objdump.txt >/dev/null
+>sha256sum $(M15_HOST_BIN) $(M15_OBJ) $(M15_REL_OBJ) artifacts/m15/host_test.txt artifacts/m15/nm_undefined.txt artifacts/m15/readelf_header.txt artifacts/m15/objdump.txt | tee artifacts/m15/SHA256SUMS.txt
+
+m15-all: m15-host-test m15-audit
