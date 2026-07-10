@@ -15,6 +15,7 @@
 #include "mcs_sync.h"
 #include "mcs_vfs.h"
 #include <mcsos/block.h>
+#include <mcsos/fs/m16_mcsfs_journal.h>
 
 extern char __kernel_start[];
 extern char __kernel_end[];
@@ -270,6 +271,60 @@ static unsigned char g_m14_ramdisk_storage[512u * 64u];
 static mcsos_blk_device_t g_m14_ramdisk_dev;
 static mcsos_ramblk_t g_m14_ramdisk;
 
+static struct m16_blockdev g_m16_dev;
+
+static void m16_fs_bringup(void) {
+    m16_dev_init(&g_m16_dev);
+
+    if (m16_format(&g_m16_dev) != M16_E_OK) {
+        KERNEL_PANIC("M16: format failed", 0);
+    }
+
+    struct m16_super sb;
+    int mount_rc = m16_mount(&g_m16_dev, &sb);
+    if (mount_rc == M16_E_OK) {
+        log_writeln("[M16] journal: empty");
+    } else if (mount_rc == M16_E_CORRUPT) {
+        log_writeln("[M16] journal: corrupt");
+        KERNEL_PANIC("M16: mount reported corrupt journal", (uint64_t)mount_rc);
+    } else {
+        KERNEL_PANIC("M16: mount failed", (uint64_t)mount_rc);
+    }
+
+    if (m16_fsck(&g_m16_dev) != M16_E_OK) {
+        KERNEL_PANIC("M16: fsck failed after mount", 0);
+    }
+    log_writeln("[M16] fsck: clean");
+
+    const uint8_t demo_data[] = { 'm', '1', '6', '-', 'o', 'k' };
+    if (m16_write_file(&g_m16_dev, "m16_demo.txt", demo_data, (uint32_t)sizeof(demo_data)) != M16_E_OK) {
+        KERNEL_PANIC("M16: write_file demo failed", 0);
+    }
+
+    uint8_t readback[16];
+    uint32_t readback_size = 0;
+    if (m16_read_file(&g_m16_dev, "m16_demo.txt", readback, sizeof(readback), &readback_size) != M16_E_OK) {
+        KERNEL_PANIC("M16: read_file demo failed", 0);
+    }
+    if (readback_size != sizeof(demo_data) || readback[0] != 'm' || readback[5] != 'k') {
+        KERNEL_PANIC("M16: read_file demo mismatch", (uint64_t)readback_size);
+    }
+
+    /* Re-run recovery explicitly to demonstrate the mount-time replay path,
+     * mirroring m16_journal_recover being exercised before the filesystem
+     * is exposed to VFS (see panduan Langkah 7 / GDB breakpoint guidance). */
+    if (m16_journal_recover(&g_m16_dev) != M16_E_OK) {
+        KERNEL_PANIC("M16: explicit journal_recover failed", 0);
+    }
+    log_writeln("[M16] journal: replayed");
+
+    if (m16_fsck(&g_m16_dev) != M16_E_OK) {
+        KERNEL_PANIC("M16: fsck failed after replay", 0);
+    }
+    log_writeln("[M16] fsck: clean after replay");
+    log_writeln("[M16] mcsfs1j bringup ok (host-RAM backed, not yet wired to M14 block device)");
+}
+
 static void m14_block_bringup(void) {
     uint8_t pattern[512];
     uint8_t readback[512];
@@ -432,6 +487,7 @@ void kmain(void) {
     m12_sync_selftest();
     m13_vfs_bringup();
     m14_block_bringup();
+    m16_fs_bringup();
     mcsos_sched_yield(&g_sched);
 
     /* --- Enable interrupts dan idle loop -------------------------- */
